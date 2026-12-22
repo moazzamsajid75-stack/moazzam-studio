@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOAZZAM STUDIO</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>MOAZZAM STUDIO</h1>
+    <p>Created by Moazzam</p>
+  </div>
+  <button id="exportBtn">Export Video</button>
+</header>
+
+<nav>
+  <button class="navBtn active" data-page="editor">Video Editor</button>
+  <button class="navBtn" data-page="bulk">Bulk Maker</button>
+</nav>
+
+<main>
+<section id="editor" class="page active">
+  <div class="workspace">
+    <div class="panel previewPanel">
+      <h2>Preview Studio</h2>
+      <canvas id="preview" width="1280" height="720"></canvas>
+      <div class="controls">
+        <button id="playBtn">Play Preview</button>
+        <button id="pauseBtn">Pause</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Media Library</h2>
+      <input id="mediaInput" type="file" accept="video/*,image/*" multiple>
+      <div id="mediaList"></div>
+      <hr>
+      <h3>Add Music / Audio</h3>
+      <input id="audioInput" type="file" accept="audio/*">
+      <p id="audioStatus">No audio selected</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Text & Effects</h2>
+    <label>Text Overlay</label>
+    <input id="overlayText" placeholder="Write your text">
+    <div class="settingsGrid">
+      <label>Font Size <input id="fontSize" type="number" value="48" min="12" max="160"></label>
+      <label>Text Color <input id="fontColor" type="color" value="#ffffff"></label>
+      <label>Text Position
+        <select id="textPosition">
+          <option value="bottom">Bottom</option>
+          <option value="center">Center</option>
+          <option value="top">Top</option>
+        </select>
+      </label>
+      <label>Filter
+        <select id="filter">
+          <option value="none">Normal</option>
+          <option value="grayscale(1)">Black & White</option>
+          <option value="sepia(1)">Sepia</option>
+          <option value="contrast(1.4)">High Contrast</option>
+          <option value="brightness(1.2)">Bright</option>
+        </select>
+      </label>
+      <label>Video Speed
+        <select id="speed">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </label>
+      <label>Video Volume
+        <input id="videoVolume" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label>Music Volume
+        <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.5">
+      </label>
+      <label>Rotation
+        <select id="rotation">
+          <option value="0">0°</option>
+          <option value="90">90°</option>
+          <option value="180">180°</option>
+          <option value="270">270°</option>
+        </select>
+      </label>
+      <label>Crop
+        <select id="crop">
+          <option value="fit">Fit</option>
+          <option value="fill">Fill</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Timeline & Trimming</h2>
+    <p class="hint">Add media to the timeline, adjust its settings, and arrange clips.</p>
+    <div id="timeline"></div>
+    <div class="toolbar">
+      <button id="undoBtn">Undo</button>
+      <button id="redoBtn">Redo</button>
+      <button id="saveProjectBtn">Save Project</button>
+      <button id="loadProjectBtn">Load Project</button>
+      <input id="projectInput" type="file" accept=".json" hidden>
+    </div>
+    <div id="exportDownloads"></div>
+  </div>
+</section>
+
+<section id="bulk" class="page">
+  <div class="panel">
+    <h2>Bulk Video Maker</h2>
+    <p>Upload images and create multiple video files.</p>
+    <input id="bulkInput" type="file" accept="image/*" multiple>
+    <div class="settingsGrid">
+      <label>Number of videos
+        <input id="bulkCount" type="number" min="1" max="20" value="3">
+      </label>
+      <label>Images per video
+        <input id="groupSize" type="number" min="1" max="30" value="3">
+      </label>
+      <label>Each image duration (seconds)
+        <input id="bulkDuration" type="number" min="1" max="30" value="3">
+      </label>
+    </div>
+    <button id="bulkCreateBtn">Create Bulk Videos</button>
+    <p id="bulkStatus"></p>
+    <div id="bulkDownloads"></div>
+  </div>
+</section>
+</main>
+
+<footer>MOAZZAM STUDIO © <span id="year"></span></footer>
+<script src="script.js"></script>
+</body>
+</html>

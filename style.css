@@ -1,0 +1,45 @@
+
+*{box-sizing:border-box}
+body{margin:0;background:#0c1020;color:#f4f5ff;font-family:Arial,sans-serif}
+header{padding:20px 5%;background:#151b32;display:flex;align-items:center;justify-content:space-between;gap:15px}
+header h1{margin:0;color:#a78bfa;font-size:25px}
+header p{margin:5px 0 0;color:#aab1ca}
+button{background:#7048e8;color:white;border:0;padding:11px 17px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:hover{background:#8968ff}
+nav{display:flex;gap:10px;padding:16px 5%;background:#11172b}
+.navBtn{background:#252d47}
+.navBtn.active{background:#7048e8}
+main{max-width:1250px;margin:25px auto;padding:0 18px}
+.page{display:none}
+.page.active{display:block}
+.workspace{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+.panel{background:#171e34;border:1px solid #293250;border-radius:13px;padding:20px;margin-bottom:18px}
+h2{margin-top:0;font-size:19px}
+h3{font-size:16px}
+#preview{width:100%;aspect-ratio:16/9;background:#05070d;border-radius:9px;display:block}
+.controls,.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+input,select{width:100%;background:#0d1428;border:1px solid #394362;color:white;padding:11px;border-radius:7px;margin-top:7px}
+input[type=color]{height:42px;padding:3px}
+input[type=range]{padding:0}
+label{display:block;color:#cbd2e9;font-size:13px;margin-bottom:12px}
+.settingsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#mediaList{display:grid;gap:8px;margin-top:15px}
+.mediaItem,.clip{background:#222b45;padding:12px;border-radius:8px;margin-top:8px}
+.mediaItem{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mediaItem span{overflow-wrap:anywhere;font-size:13px}
+.clip{border:1px solid #394362}
+.clip-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.clip-settings{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+.clip-settings label{margin:0}
+.clip-settings input{min-width:0}
+.clip-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.clip-actions button{padding:8px 12px;font-size:12px}
+.hint,#audioStatus,#bulkStatus{color:#aab1ca;font-size:13px}
+#exportDownloads a,#bulkDownloads a{display:inline-block;background:#7048e8;color:white;padding:12px 16px;border-radius:8px;text-decoration:none;margin:10px 8px 0 0}
+footer{text-align:center;color:#8992af;padding:25px}
+@media(max-width:750px){
+ .workspace{grid-template-columns:1fr}
+ .settingsGrid{grid-template-columns:repeat(2,1fr)}
+ .clip-settings{grid-template-columns:repeat(2,1fr)}
+ header{align-items:flex-start}
+}
