@@ -368,3 +368,24 @@ $("logoInput").onchange=async e=>{
   logo=f?await loadImage(URL.createObjectURL(f)):null; redraw();
 };
 $("logoRemove").onclick=()=>{logo=null;$("logoInput").value="";redraw();};
+
+// Mobile: Share / Save button beside every video download link
+;(()=>{
+  const add=a=>{
+    if(a.dataset.share||!a.href.startsWith("blob:")||!navigator.canShare)return;
+    a.dataset.share="1";
+    const b=document.createElement("button");
+    b.type="button";b.textContent="📤 Share / Save";b.style.margin="6px";
+    let file=null;
+    fetch(a.href).then(r=>r.blob()).then(x=>{file=new File([x],a.download,{type:x.type.split(";")[0]});}).catch(()=>{});
+    b.onclick=async()=>{
+      if(!file)return alert("File tayyar ho rahi hai, dobara dabayein.");
+      try{
+        if(!navigator.canShare({files:[file]}))return alert("Is browser mein share nahi chalta. Link Chrome mein kholein.");
+        await navigator.share({files:[file]});
+      }catch(e){if(e.name!=="AbortError")alert("Share nahi hua: "+e.message);}
+    };
+    a.after(b);
+  };
+  new MutationObserver(()=>document.querySelectorAll("a[download]").forEach(add)).observe(document.body,{childList:true,subtree:true});
+})();

@@ -109,3 +109,24 @@ async function makeZip(items){const parts=[],cen=[],enc=new TextEncoder();let of
 $('#zip').onclick=async()=>{if(!S.res.length)return;$('#zip').disabled=true;try{const z=await makeZip(S.res),u=URL.createObjectURL(z),a=document.createElement('a');a.href=u;a.download='reels.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}catch(e){say('ZIP failed: '+e.message+' (likely out of memory — download videos individually).');}$('#zip').disabled=false;};
 window.addEventListener('beforeunload',e=>{if(S.res.length||S.busy){e.preventDefault();e.returnValue='';}});
 renderGrid();
+
+// Mobile: Share / Save button beside every video download link
+;(()=>{
+  const add=a=>{
+    if(a.dataset.share||!a.href.startsWith("blob:")||!navigator.canShare)return;
+    a.dataset.share="1";
+    const b=document.createElement("button");
+    b.type="button";b.textContent="📤 Share / Save";b.style.margin="6px";
+    let file=null;
+    fetch(a.href).then(r=>r.blob()).then(x=>{file=new File([x],a.download,{type:x.type.split(";")[0]});}).catch(()=>{});
+    b.onclick=async()=>{
+      if(!file)return alert("File tayyar ho rahi hai, dobara dabayein.");
+      try{
+        if(!navigator.canShare({files:[file]}))return alert("Is browser mein share nahi chalta. Link Chrome mein kholein.");
+        await navigator.share({files:[file]});
+      }catch(e){if(e.name!=="AbortError")alert("Share nahi hua: "+e.message);}
+    };
+    a.after(b);
+  };
+  new MutationObserver(()=>document.querySelectorAll("a[download]").forEach(add)).observe(document.body,{childList:true,subtree:true});
+})();

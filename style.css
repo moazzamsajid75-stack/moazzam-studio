@@ -74,3 +74,22 @@ input[type=range]{accent-color:#db2777}
 input[type=file]::file-selector-button{background:linear-gradient(135deg,#06b6d4,#7c3aed);color:#fff;border:0;border-radius:999px;padding:8px 14px;margin-right:10px;cursor:pointer}
 .common{margin-top:14px;padding:14px;border:1px dashed #22d3ee88;border-radius:14px;display:grid;gap:8px}
 @media(prefers-reduced-motion:reduce){.panel,.card{animation:none}}
+
+/* ===== Professional finish ===== */
+:root{--line:#ffffff17;--brand:linear-gradient(135deg,#6366f1,#8b5cf6);color-scheme:dark}
+*{box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:radial-gradient(ellipse at 50% -10%,#312e8166,transparent 60%),#0b0d14;background-attachment:fixed;line-height:1.5}
+header{background:#0b0d14e6;border-bottom:1px solid var(--line)}
+header h1{font-size:24px;font-weight:800;letter-spacing:.5px;animation:none;background:linear-gradient(90deg,#fff,#a5b4fc);-webkit-background-clip:text;background-clip:text}
+.panel,.card{background:#141722;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #0006;backdrop-filter:none}
+.panel:hover,.card:hover{border-color:#6366f166;box-shadow:0 12px 34px #0008}
+h2{border:0;padding:0;font-size:18px;font-weight:700}
+button,.btn,.results a,#exportDownloads a,#bulkDownloads a{background:var(--brand);border-radius:10px;font-weight:600;box-shadow:none;min-height:42px}
+.btn.ghost,.navBtn{background:#1d2130;border:1px solid var(--line)}
+.navBtn.active{background:var(--brand)}
+input,select,input[type=number]{background:#0f121b;border:1px solid var(--line);border-radius:10px;min-height:42px;max-width:100%}
+input[type=range]{min-height:0;accent-color:#8b5cf6}
+input[type=file]::file-selector-button{background:#2a2f45;border-radius:8px}
+.drop{border:1.5px dashed #6366f188;background:#6366f10d;border-radius:14px}
+#preview{box-shadow:0 0 0 1px var(--line);border-radius:12px}
+@media(max-width:700px){.workspace{grid-template-columns:1fr!important}.panel,.card{padding:14px}header{flex-wrap:wrap;gap:10px}button,.btn{padding:10px 16px}}
