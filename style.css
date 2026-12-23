@@ -67,3 +67,10 @@ input[type=range]{accent-color:#db2777}
 #preview{box-shadow:0 0 35px #7c3aed55}
 .prog div{background:linear-gradient(90deg,#22d3ee,#db2777)}
 @media(prefers-reduced-motion:reduce){header h1{animation:none}button{transition:none}}
+
+.panel,.card{animation:up .6s ease both;transition:border-color .3s,box-shadow .3s}
+.panel:hover,.card:hover{border-color:#22d3ee77;box-shadow:0 0 35px #7c3aed44}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+input[type=file]::file-selector-button{background:linear-gradient(135deg,#06b6d4,#7c3aed);color:#fff;border:0;border-radius:999px;padding:8px 14px;margin-right:10px;cursor:pointer}
+.common{margin-top:14px;padding:14px;border:1px dashed #22d3ee88;border-radius:14px;display:grid;gap:8px}
+@media(prefers-reduced-motion:reduce){.panel,.card{animation:none}}

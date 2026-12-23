@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MOAZZAM STUDIO</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header>
@@ -66,15 +66,15 @@
           <option value="grayscale(1)">Black & White</option>
           <option value="sepia(1)">Sepia</option>
           <option value="contrast(1.4)">High Contrast</option>
-          <option value="brightness(1.2)">Bright</option>
+          <option value="brightness(1.2)">Bright</option><option value="sepia(0.4) contrast(1.1)">Vintage</option><option value="hue-rotate(20deg) saturate(1.2)">Cool</option><option value="sepia(0.3) saturate(1.5)">Warm</option>
         </select>
       </label>
       <label>Video Speed
         <select id="speed">
-          <option value="0.5">0.5x</option>
+          <option value="0.25">0.25x</option><option value="0.5">0.5x</option>
           <option value="1" selected>1x</option>
           <option value="1.5">1.5x</option>
-          <option value="2">2x</option>
+          <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
         </select>
       </label>
       <label>Video Volume
@@ -101,6 +101,8 @@
     </div>
   </div>
 
+  <div class="panel pro"><h2>✨ Pro Tools</h2><div class="settingsGrid"><label>Transition<select id="transition"><option value="none">None</option><option value="fade">Fade black</option><option value="white">Flash white</option><option value="zoom">Zoom</option><option value="slide">Slide</option></select></label><label>Photo motion<select id="motion"><option value="none">None</option><option value="in">Slow zoom in</option><option value="out">Slow zoom out</option></select></label><label>Mirror / Flip<select id="flip"><option value="none">None</option><option value="h">Mirror</option><option value="v">Upside down</option></select></label><label>Zoom<input id="zoom" type="range" min="50" max="200" value="100"></label><label>Brightness<input id="bright" type="range" min="50" max="150" value="100"></label><label>Contrast<input id="contrast" type="range" min="50" max="150" value="100"></label><label>Saturation<input id="saturate" type="range" min="0" max="200" value="100"></label><label>Background colour<input id="bgColor" type="color" value="#000000"></label><label>Font<select id="fontFamily"><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Impact">Impact</option><option value="cursive">Handwriting</option><option value="monospace">Typewriter</option></select></label><label>Text style<select id="textStyle"><option value="plain">Plain</option><option value="outline">Outline</option><option value="box">Background box</option><option value="neon">Neon</option></select></label><label>Text animation<select id="textAnim"><option value="none">None</option><option value="fade">Fade in</option><option value="slide">Slide up</option><option value="type">Typing</option></select></label><label>Sticker<select id="sticker"><option value="">None</option><option value="😀">😀</option><option value="😂">😂</option><option value="😍">😍</option><option value="🔥">🔥</option><option value="⭐">⭐</option><option value="❤️">❤️</option><option value="👍">👍</option><option value="🎉">🎉</option><option value="💯">💯</option><option value="✨">✨</option></select></label><label>Sticker size<input id="stickerSize" type="number" value="120" min="30" max="400"></label><label>Sticker position<select id="stickerPos"><option value="tr">Top right</option><option value="tl">Top left</option><option value="c">Center</option><option value="br">Bottom right</option><option value="bl">Bottom left</option></select></label><label>Logo / Picture overlay<input id="logoInput" type="file" accept="image/*"></label><label>Picture size<input id="logoSize" type="range" min="10" max="80" value="25"></label><label>Picture position<select id="logoPos"><option value="tr">Top right</option><option value="tl">Top left</option><option value="c">Center</option><option value="br">Bottom right</option><option value="bl">Bottom left</option></select></label></div><button id="logoRemove">Remove picture</button></div>
+
   <div class="panel">
     <h2>Timeline & Trimming</h2>
     <p class="hint">Add media to the timeline, adjust its settings, and arrange clips.</p>
@@ -116,11 +118,11 @@
 </section>
 
 <section id="bulk" class="page">
-  <iframe src="reel.html?v=4" title="Bulk Maker" style="width:100%;height:85vh;border:0;border-radius:20px"></iframe>
+  <iframe src="reel.html?v=5" title="Bulk Maker" style="width:100%;height:85vh;border:0;border-radius:20px"></iframe>
 </section>
 </main>
 
 <footer>MOAZZAM STUDIO © <span id="year"></span></footer>
-<script src="script.js?v=4"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>

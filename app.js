@@ -55,6 +55,8 @@ async function prepAudio(file,dur,o){const ac=new AudioContext();let buf;try{buf
  const off=new OfflineAudioContext(2,Math.ceil(dur*48000),48000),src=off.createBufferSource(),g=off.createGain(),fade=Math.min(1,dur/4);src.buffer=buf;src.loop=o.afit==='loop';
  g.gain.setValueAtTime(o.vol,0);g.gain.setValueAtTime(o.vol,dur-fade);g.gain.linearRampToValueAtTime(0,dur);src.connect(g).connect(off.destination);src.start(0);return off.startRendering();}
 async function renderVideo(files,vi,o,vcfg,onp){
+ const com=$('#common').files[0],pos=$('#cpos').value;let mark=null;
+ if(com){if(pos==='logo')mark=await createImageBitmap(com);else{if(pos!=='end')files=[com,...files];if(pos!=='start')files=[...files,com];}}
  const n=Math.max(1,Math.round(o.sec*o.fps)),total=n*files.length,dur=total/o.fps;let audio=null,ac=null;
  if(o.mode!=='none'){audio=await prepAudio(o.mode==='same'?S.auds[0]:S.auds[vi%S.auds.length],dur,o);ac=await pickAudio();}
  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:o.w,height:o.h,frameRate:o.fps},audio:audio?{codec:ac.mux,sampleRate:48000,numberOfChannels:2}:undefined,fastStart:'in-memory'});
@@ -62,6 +64,7 @@ async function renderVideo(files,vi,o,vcfg,onp){
  try{ve.configure(vcfg);const cv=new OffscreenCanvas(o.w,o.h),cx=cv.getContext('2d');let f=0;
   for(const file of files){if(S.cancel)throw new Error('Cancelled');let bm;try{bm=await createImageBitmap(file);}catch{throw new Error(`Cannot decode image “${file.name}” — remove it and retry`);}
    drawFit(cx,bm,o.w,o.h,o.fit);bm.close();
+   if(mark){const w=o.w*.25,h=w*mark.height/mark.width;cx.drawImage(mark,o.w-w-30,30,w,h);}
    for(let k=0;k<n;k++,f++){if(err)throw err;const fr=new VideoFrame(cv,{timestamp:Math.round(f*1e6/o.fps),duration:Math.round(1e6/o.fps)});ve.encode(fr,{keyFrame:f%(o.fps*2)===0});fr.close();
     while(ve.encodeQueueSize>8)await sleep(2);if(f%10===0){onp(f/total*(audio?.9:.97));await sleep(0);}}}
   await ve.flush();if(err)throw err;

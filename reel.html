@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bulk Image to Reel Maker</title><script>if(self!==top)document.documentElement.className="embed"</script><link rel="stylesheet" href="reel.css?v=4"></head><body>
+<title>Bulk Image to Reel Maker</title><script>if(self!==top)document.documentElement.className="embed"</script><link rel="stylesheet" href="reel.css?v=5"></head><body>
 <header><h1>🎬 Bulk Image → Reel Maker</h1><p>Runs fully in your browser. Your photos never leave this device.</p></header>
 <main>
 <div id="log"></div>
@@ -23,6 +23,7 @@
 </div>
 <div id="audioBox" class="au"><label class="btn">Choose audio files<input id="audIn" type="file" accept="audio/*" multiple hidden></label>
 <span class="hint"> “Different audio” uses files in order (video 1 → audio 1…) and repeats if you have fewer.</span><ul id="audList"></ul></div>
+<div class="common"><h3>📌 Common picture (optional)</h3><p class="hint">Ek picture jo har video mein add hogi.</p><input id="common" type="file" accept="image/*"><label>Kahan lagani hai<select id="cpos"><option value="end">Video ke end mein</option><option value="start">Shuru mein</option><option value="both">Shuru aur end dono</option><option value="logo">Logo (poori video, kone mein)</option></select></label><button type="button" class="btn ghost" onclick="document.getElementById('common').value=''">Remove</button></div>
 <p id="summary" class="hint"></p></section>
 <section class="card"><h2>3. Generate</h2>
 <div class="bar"><button id="go" class="btn">▶ Generate All Videos</button><button id="cancel" class="btn ghost" disabled>Cancel</button>
@@ -31,4 +32,4 @@
 <div id="results" class="results"></div></section>
 </main>
 <dialog id="lb"><img id="lbImg" alt=""><div class="bar"><button class="btn ghost" id="lbPrev">◀</button><span id="lbCap"></span><button class="btn ghost" id="lbNext">▶</button><button class="btn" id="lbClose">Close</button></div></dialog>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=5"></script></body></html>

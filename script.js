@@ -128,6 +128,7 @@ function renderTimeline(){
       ["Split at midpoint",()=>splitClip(clip)],
       ["Move Up",()=>moveClip(index,-1)],
       ["Move Down",()=>moveClip(index,1)],
+      ["Duplicate",()=>{clips.splice(index+1,0,{...clip,id:crypto.randomUUID()});remember();renderTimeline();}],
       ["Remove",()=>removeClip(index)]
     ];
     buttons.forEach(([text,fn])=>{
@@ -161,34 +162,66 @@ function setSize(){
   [canvas.width,canvas.height]=SIZES[$("ratio").value];
 }
 function previewClip(clip){ if(busy)return; stopPreview(); activePreview=clip; drawClipFrame(clip); }
+let P={t:1,d:2}, logo=null;
+const V=id=>$(id).value;
+function place(pos,w,h){
+  const W=canvas.width,H=canvas.height,m=40;
+  return {tl:[m,m],tr:[W-w-m,m],c:[(W-w)/2,(H-h)/2],bl:[m,H-h-m],br:[W-w-m,H-h-m]}[pos];
+}
 function drawOverlay(){
-  const text=$("overlayText").value;
-  if(!text)return;
-  ctx.fillStyle=$("fontColor").value;
-  ctx.font=`bold ${Number($("fontSize").value)||48}px Arial`;
-  ctx.textAlign="center";
-  let y=canvas.height-80;
-  if($("textPosition").value==="top")y=100;
-  if($("textPosition").value==="center")y=canvas.height/2;
-  ctx.fillText(text,canvas.width/2,y,canvas.width-60);
+  const W=canvas.width,H=canvas.height;
+  if(logo){
+    const w=W*V("logoSize")/100, h=w*logo.naturalHeight/logo.naturalWidth;
+    ctx.drawImage(logo,...place(V("logoPos"),w,h),w,h);
+  }
+  const s=V("sticker");
+  if(s){
+    const z=Number(V("stickerSize"))||120;
+    ctx.font=z+"px sans-serif";ctx.textAlign="left";ctx.textBaseline="top";
+    ctx.fillText(s,...place(V("stickerPos"),ctx.measureText(s).width,z));
+    ctx.textBaseline="alphabetic";
+  }
+  const text=V("overlayText"); if(!text)return;
+  const size=Number(V("fontSize"))||48, style=V("textStyle"), anim=V("textAnim"), a=Math.min(1,P.t/0.6);
+  let y={top:size+60,center:H/2,bottom:H-80}[V("textPosition")];
+  ctx.save();
+  ctx.font=`bold ${size}px ${V("fontFamily")}`;ctx.textAlign="center";
+  if(anim==="fade")ctx.globalAlpha=a;
+  if(anim==="slide")y+=(1-a)*80;
+  const shown=anim==="type"?text.slice(0,Math.ceil(text.length*Math.min(1,P.t/1.2))):text;
+  const tw=Math.min(W-60,ctx.measureText(shown).width);
+  if(style==="box"){ctx.fillStyle="#000a";ctx.fillRect((W-tw)/2-20,y-size,tw+40,size*1.35);}
+  if(style==="outline"){ctx.lineWidth=size/8;ctx.strokeStyle="#000";ctx.lineJoin="round";ctx.strokeText(shown,W/2,y,W-60);}
+  if(style==="neon"){ctx.shadowColor=V("fontColor");ctx.shadowBlur=30;}
+  ctx.fillStyle=V("fontColor");ctx.fillText(shown,W/2,y,W-60);
+  ctx.restore();
 }
 function drawSource(source){
   const W=canvas.width,H=canvas.height;
   const w=source.videoWidth||source.naturalWidth, h=source.videoHeight||source.naturalHeight;
-  const angle=Number($("rotation").value), side=angle%180!==0;
-  const bw=side?H:W, bh=side?W:H;
-  const mode=$("crop").value;
-  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  const angle=Number(V("rotation")), side=angle%180!==0, bw=side?H:W, bh=side?W:H, mode=V("crop");
+  const tr=V("transition"), edge=Math.max(0,Math.min(1,P.t/0.5,(P.d-P.t)/0.5));
+  let zoom=V("zoom")/100, dx=0;
+  if(V("motion")==="in")zoom*=1+0.15*Math.min(1,P.t/P.d);
+  if(V("motion")==="out")zoom*=1.15-0.15*Math.min(1,P.t/P.d);
+  if(tr==="zoom")zoom*=1+(1-edge)*0.3;
+  if(tr==="slide")dx=(1-Math.min(1,P.t/0.5))*W;
+  ctx.fillStyle=V("bgColor");ctx.fillRect(0,0,W,H);
+  const look=`${V("filter")==="none"?"":V("filter")} brightness(${V("bright")}%) contrast(${V("contrast")}%) saturate(${V("saturate")}%)`;
   const paint=(scale,filter)=>{
-    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(angle*Math.PI/180);
+    ctx.save();ctx.translate(W/2+dx,H/2);ctx.rotate(angle*Math.PI/180);
+    if(V("flip")==="h")ctx.scale(-1,1);
+    if(V("flip")==="v")ctx.scale(1,-1);
     ctx.filter=filter;
     ctx.drawImage(source,-w*scale/2,-h*scale/2,w*scale,h*scale);
     ctx.restore();
   };
-  const base=$("filter").value, plain=base==="none"?"":base+" ";
-  if(mode==="blur")paint(Math.max(bw/w,bh/h)*1.1,plain+"blur(25px) brightness(0.6)");
-  paint((mode==="fill"?Math.max:Math.min)(bw/w,bh/h),base);
+  if(mode==="blur")paint(Math.max(bw/w,bh/h)*1.1,look+" blur(25px) brightness(0.6)");
+  paint((mode==="fill"?Math.max:Math.min)(bw/w,bh/h)*zoom,look);
   drawOverlay();
+  if((tr==="fade"||tr==="white")&&edge<1){
+    ctx.globalAlpha=1-edge;ctx.fillStyle=tr==="fade"?"#000":"#fff";ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  }
 }
 function loadImage(url){ const img=new Image(); img.src=url; return img.decode().then(()=>img); }
 function loadVideo(url,start){
@@ -205,6 +238,7 @@ function loadVideo(url,start){
 }
 async function drawClipFrame(clip){
   const item=getItem(clip); if(!item)return;
+  P={t:1,d:2};
   drawSource(item.type.startsWith("image/")?await loadImage(item.url):await loadVideo(item.url,clip.start+0.01));
 }
 let run=0;
@@ -213,7 +247,7 @@ async function playClip(clip,alive,audio){
   if(item.type.startsWith("image/")){
     const img=await loadImage(item.url), t=performance.now();
     while(alive()&&performance.now()-t<clip.duration*1000){
-      drawSource(img); await new Promise(r=>setTimeout(r,33));
+      P={t:(performance.now()-t)/1000,d:clip.duration}; drawSource(img); await new Promise(r=>setTimeout(r,33));
     }
     return;
   }
@@ -225,7 +259,7 @@ async function playClip(clip,alive,audio){
   }else v.volume=Number($("videoVolume").value);
   await v.play();
   while(alive()&&v.currentTime<clip.end&&!v.ended){
-    drawSource(v); await new Promise(r=>setTimeout(r,33));
+    P={t:(v.currentTime-clip.start)/v.playbackRate,d:(clip.end-clip.start)/v.playbackRate}; drawSource(v); await new Promise(r=>setTimeout(r,33));
   }
   v.pause();
 }
@@ -327,3 +361,10 @@ $("projectInput").onchange=async e=>{
 setSize();
 renderTimeline();
 remember();
+const redraw=()=>{if(activePreview&&!busy)drawClipFrame(activePreview);};
+document.querySelectorAll(".pro input:not([type=file]), .pro select").forEach(el=>el.oninput=redraw);
+$("logoInput").onchange=async e=>{
+  const f=e.target.files[0];
+  logo=f?await loadImage(URL.createObjectURL(f)):null; redraw();
+};
+$("logoRemove").onclick=()=>{logo=null;$("logoInput").value="";redraw();};
