@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bulk Image to Reel Maker</title><script>if(self!==top)document.documentElement.className="embed"</script><link rel="stylesheet" href="reel.css?v=4"></head><body>
+<header><h1>🎬 Bulk Image → Reel Maker</h1><p>Runs fully in your browser. Your photos never leave this device.</p></header>
+<main>
+<div id="log"></div>
+<section class="card"><h2>1. Images</h2>
+<div id="drop" class="drop">Drag &amp; drop images here, or
+<label class="btn">Choose images<input id="imgIn" type="file" accept="image/*" multiple hidden></label>
+<button id="demo" class="btn ghost">Load demo (10 images + tone)</button></div>
+<div class="bar"><span id="count">0 images</span><button id="clear" class="btn ghost">Clear all</button></div>
+<p class="hint">Drag tiles to reorder, or use ◀ ▶. Click a picture to preview. Colored outlines show which video each image belongs to.</p>
+<div id="grid" class="grid"></div></section>
+<section class="card"><h2>2. Settings</h2><div class="form">
+<label>Images per video<input id="per" type="number" min="1" value="5"></label>
+<label>Seconds per image<input id="sec" type="number" min="0.2" max="30" step="0.1" value="1.8"></label>
+<label>Resolution<select id="res"><option value="1080x1920">1080×1920 (Reels)</option><option value="720x1280">720×1280 (faster)</option><option value="540x960">540×960 (smallest)</option></select></label>
+<label>Frame rate<select id="fps"><option>24</option><option selected>30</option><option>60</option></select></label>
+<label>Image fit<select id="fit"><option value="cover">Fill (crop)</option><option value="contain">Fit (black bars)</option><option value="blur">Fit (blurred background)</option></select></label>
+<label>Music<select id="mode"><option value="none">No music</option><option value="same">Same audio for all videos</option><option value="each">Different audio per video</option></select></label>
+<label class="au">Volume <b id="volv">80%</b><input id="vol" type="range" min="0" max="100" value="80"></label>
+<label class="au">If audio length ≠ video<select id="afit"><option value="trim">Trim (cut at video end)</option><option value="loop">Loop until end</option></select></label>
+</div>
+<div id="audioBox" class="au"><label class="btn">Choose audio files<input id="audIn" type="file" accept="audio/*" multiple hidden></label>
+<span class="hint"> “Different audio” uses files in order (video 1 → audio 1…) and repeats if you have fewer.</span><ul id="audList"></ul></div>
+<p id="summary" class="hint"></p></section>
+<section class="card"><h2>3. Generate</h2>
+<div class="bar"><button id="go" class="btn">▶ Generate All Videos</button><button id="cancel" class="btn ghost" disabled>Cancel</button>
+<button id="zip" class="btn ghost" disabled>⬇ Download all (ZIP)</button></div>
+<div class="prog"><div id="allBar"></div></div><p id="allTxt" class="hint">Idle</p>
+<div id="results" class="results"></div></section>
+</main>
+<dialog id="lb"><img id="lbImg" alt=""><div class="bar"><button class="btn ghost" id="lbPrev">◀</button><span id="lbCap"></span><button class="btn ghost" id="lbNext">▶</button><button class="btn" id="lbClose">Close</button></div></dialog>
+<script src="app.js"></script></body></html>

@@ -114,9 +114,10 @@ function renderTimeline(){
       label.append(input);settings.append(label);
     }
 
+    if(clip.type.startsWith("video/")){
     field("Start (sec)",clip.start,v=>clip.start=Math.max(0,v),0,999,0.1);
     field("End (sec)",clip.end,v=>clip.end=Math.max(clip.start+0.1,v),0.1,999,0.1);
-    if(clip.type.startsWith("image/")){
+    }else{
       field("Duration (sec)",clip.duration,v=>{clip.duration=Math.max(0.5,v);clip.end=clip.duration;},0.5,60,0.5);
     }
 
@@ -154,106 +155,96 @@ function removeClip(index){
   clips.splice(index,1);remember();renderTimeline();
 }
 
-let activePreview=null;
-function previewClip(clip){
-  activePreview=clip;
-  drawClipFrame(clip,0);
+let activePreview=null, busy=false;
+const SIZES={"9:16":[720,1280],"16:9":[1280,720],"1:1":[1080,1080],"4:5":[864,1080]};
+function setSize(){
+  [canvas.width,canvas.height]=SIZES[$("ratio").value];
 }
-function drawBackground(){
-  ctx.fillStyle="#05070d";
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-}
+function previewClip(clip){ if(busy)return; stopPreview(); activePreview=clip; drawClipFrame(clip); }
 function drawOverlay(){
   const text=$("overlayText").value;
   if(!text)return;
   ctx.fillStyle=$("fontColor").value;
   ctx.font=`bold ${Number($("fontSize").value)||48}px Arial`;
   ctx.textAlign="center";
-  let y=canvas.height-55;
-  if($("textPosition").value==="top")y=75;
+  let y=canvas.height-80;
+  if($("textPosition").value==="top")y=100;
   if($("textPosition").value==="center")y=canvas.height/2;
   ctx.fillText(text,canvas.width/2,y,canvas.width-60);
 }
-function drawSource(source,clip){
-  drawBackground();
-  const rotation=Number(clip?.rotation ?? $("rotation").value)||0;
-  const crop=clip?.crop || $("crop").value;
-  const w=source.videoWidth||source.naturalWidth||canvas.width;
-  const h=source.videoHeight||source.naturalHeight||canvas.height;
-  ctx.save();
-  ctx.translate(canvas.width/2,canvas.height/2);
-  ctx.rotate(rotation*Math.PI/180);
-  let dw=canvas.width,dh=canvas.height;
-  if(crop==="fit"){
-    const ratio=Math.min(canvas.width/w,canvas.height/h);
-    dw=w*ratio;dh=h*ratio;
-  }else{
-    const ratio=Math.max(canvas.width/w,canvas.height/h);
-    dw=w*ratio;dh=h*ratio;
-  }
-  ctx.filter=$("filter").value;
-  ctx.drawImage(source,-dw/2,-dh/2,dw,dh);
-  ctx.restore();
-  ctx.filter="none";
+function drawSource(source){
+  const W=canvas.width,H=canvas.height;
+  const w=source.videoWidth||source.naturalWidth, h=source.videoHeight||source.naturalHeight;
+  const angle=Number($("rotation").value), side=angle%180!==0;
+  const bw=side?H:W, bh=side?W:H;
+  const mode=$("crop").value;
+  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  const paint=(scale,filter)=>{
+    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(angle*Math.PI/180);
+    ctx.filter=filter;
+    ctx.drawImage(source,-w*scale/2,-h*scale/2,w*scale,h*scale);
+    ctx.restore();
+  };
+  const base=$("filter").value, plain=base==="none"?"":base+" ";
+  if(mode==="blur")paint(Math.max(bw/w,bh/h)*1.1,plain+"blur(25px) brightness(0.6)");
+  paint((mode==="fill"?Math.max:Math.min)(bw/w,bh/h),base);
   drawOverlay();
 }
-function drawClipFrame(clip,time){
-  const item=getItem(clip);
-  if(!item)return;
-  if(item.type.startsWith("image/")){
-    const img=new Image();
-    img.onload=()=>drawSource(img,clip);
-    img.src=item.url;
-  }else{
-    const video=document.createElement("video");
-    video.src=item.url;video.muted=true;
-    video.onloadedmetadata=()=>{
-      video.currentTime=Math.min(clip.start+time,clip.end);
-      video.onseeked=()=>drawSource(video,clip);
+function loadImage(url){ const img=new Image(); img.src=url; return img.decode().then(()=>img); }
+function loadVideo(url,start){
+  return new Promise((resolve,reject)=>{
+    const v=document.createElement("video");
+    v.preload="auto"; v.playsInline=true;
+    v.onerror=()=>reject(new Error("Video file could not be opened."));
+    v.onloadeddata=()=>{
+      if(!start)return resolve(v);
+      v.onseeked=()=>resolve(v); v.currentTime=start;
     };
-  }
+    v.src=url;
+  });
 }
-
+async function drawClipFrame(clip){
+  const item=getItem(clip); if(!item)return;
+  drawSource(item.type.startsWith("image/")?await loadImage(item.url):await loadVideo(item.url,clip.start+0.01));
+}
+let run=0;
+async function playClip(clip,alive,audio){
+  const item=getItem(clip); if(!item)return;
+  if(item.type.startsWith("image/")){
+    const img=await loadImage(item.url), t=performance.now();
+    while(alive()&&performance.now()-t<clip.duration*1000){
+      drawSource(img); await new Promise(r=>setTimeout(r,33));
+    }
+    return;
+  }
+  const v=await loadVideo(item.url,clip.start);
+  v.playbackRate=Number($("speed").value);
+  if(audio){
+    const gain=audio.ac.createGain(); gain.gain.value=Number($("videoVolume").value);
+    audio.ac.createMediaElementSource(v).connect(gain); gain.connect(audio.out);
+  }else v.volume=Number($("videoVolume").value);
+  await v.play();
+  while(alive()&&v.currentTime<clip.end&&!v.ended){
+    drawSource(v); await new Promise(r=>setTimeout(r,33));
+  }
+  v.pause();
+}
 $("playBtn").onclick=async()=>{
+  if(busy)return;
   if(!clips.length)return alert("Add clips first.");
   stopPreview();
-  playing=true;
-  let index=0;
-  async function next(){
-    if(!playing||index>=clips.length){playing=false;return;}
-    const clip=clips[index];
-    const item=getItem(clip);
-    const duration=item.type.startsWith("image/")?clip.duration:Math.max(.1,clip.end-clip.start);
-    if(item.type.startsWith("image/")){
-      drawClipFrame(clip,0);
-      previewTimer=setTimeout(()=>{index++;next();},duration*1000);
-    }else{
-      const video=document.createElement("video");
-      video.src=item.url;video.muted=true;video.playbackRate=Number($("speed").value);
-      video.onloadedmetadata=async()=>{
-        video.currentTime=clip.start;
-        video.onseeked=async()=>{
-          const stream=canvas.captureStream(25);
-          const draw=()=>{
-            if(!playing)return;
-            drawSource(video,clip);
-            if(video.currentTime>=clip.end){video.pause();index++;next();return;}
-            requestAnimationFrame(draw);
-          };
-          await video.play();
-          draw();
-        };
-      };
-    }
-  }
-  next();
+  const id=run, alive=()=>id===run;
+  if(musicElement){musicElement.currentTime=0;musicElement.volume=Number($("musicVolume").value);musicElement.play().catch(()=>{});}
+  for(const clip of clips){ if(!alive())return; activePreview=clip; await playClip(clip,alive); }
+  if(alive())stopPreview();
 };
 $("pauseBtn").onclick=stopPreview;
-function stopPreview(){playing=false;clearTimeout(previewTimer);}
+function stopPreview(){run++;if(musicElement)musicElement.pause();}
+$("ratio").onchange=()=>{if(busy)return;setSize();if(activePreview&&!busy)drawClipFrame(activePreview);};
 
-$("overlayText").oninput=()=>{if(activePreview)drawClipFrame(activePreview,0);};
+$("overlayText").oninput=()=>{if(activePreview&&!busy)drawClipFrame(activePreview);};
 ["fontSize","fontColor","textPosition","filter","rotation","crop"].forEach(id=>{
-  $(id).onchange=()=>{if(activePreview)drawClipFrame(activePreview,0);};
+  $(id).onchange=()=>{if(activePreview&&!busy)drawClipFrame(activePreview);};
 });
 
 $("audioInput").onchange=e=>{
@@ -265,98 +256,54 @@ $("audioInput").onchange=e=>{
   $("audioStatus").textContent="Selected: "+file.name;
 };
 
-async function renderVideo(items,duration,filename){
-  if(!window.MediaRecorder||!canvas.captureStream)throw new Error("WebM export is not supported in this browser.");
+async function renderVideo(items,filename,box){
+  if(!window.MediaRecorder||!canvas.captureStream)throw new Error("Export is not supported in this browser.");
+  stopPreview(); setSize();
+  const ac=new AudioContext(), out=ac.createMediaStreamDestination();
+  await ac.resume();
   const stream=canvas.captureStream(30);
-  let audioContext=null;
-  let recorderStream=stream;
-  let audioSource=null;
-  let destination=null;
-
-  if(musicFile){
-    audioContext=new AudioContext();
-    destination=audioContext.createMediaStreamDestination();
-    audioSource=audioContext.createMediaElementSource(musicElement);
-    const musicGain=audioContext.createGain();
-    musicGain.gain.value=Number($("musicVolume").value);
-    audioSource.connect(musicGain);
-    musicGain.connect(destination);
-    const videoGain=audioContext.createGain();
-    const silentSource=audioContext.createMediaStreamSource(new MediaStream());
-    void silentSource;
-    destination.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  out.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  let music=null;
+  if(musicUrl){
+    music=new Audio(musicUrl); music.loop=true;
+    const gain=ac.createGain(); gain.gain.value=Number($("musicVolume").value);
+    ac.createMediaElementSource(music).connect(gain); gain.connect(out);
   }
-
-  const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
-  const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  const mime=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  const ext=mime&&mime.startsWith("video/mp4")?"mp4":"webm";
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
   const chunks=[];
-  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-  const stopped=new Promise(resolve=>recorder.onstop=resolve);
-  recorder.start();
-  const started=performance.now();
-  let audioStarted=false;
-
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const stopped=new Promise(r=>rec.onstop=r);
   try{
-    for(const clip of items){
-      const item=getItem(clip);
-      if(!item)continue;
-      const seconds=item.type.startsWith("image/")?clip.duration:Math.max(.1,clip.end-clip.start);
-      if(item.type.startsWith("image/")){
-        const img=new Image();
-        img.src=item.url;
-        await img.decode();
-        const frames=Math.ceil(seconds*30);
-        for(let i=0;i<frames;i++){
-          drawSource(img,clip);
-          await new Promise(r=>setTimeout(r,1000/30));
-        }
-      }else{
-        const video=document.createElement("video");
-        video.src=item.url;video.muted=true;video.playbackRate=Number($("speed").value);
-        await new Promise((resolve,reject)=>{
-          video.onloadedmetadata=resolve;video.onerror=reject;
-        });
-        video.currentTime=clip.start;
-        await new Promise(resolve=>video.onseeked=resolve);
-        await video.play();
-        while(video.currentTime<clip.end&&!video.ended){
-          drawSource(video,clip);
-          await new Promise(r=>requestAnimationFrame(r));
-        }
-        video.pause();
-      }
-      if(musicElement&&!audioStarted){
-        musicElement.currentTime=0;
-        musicElement.volume=Number($("musicVolume").value);
-        await musicElement.play().catch(()=>{});
-        audioStarted=true;
-      }
-    }
+    ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);
+    rec.start();
+    if(music)await music.play().catch(()=>{});
+    for(const clip of items)await playClip(clip,()=>true,{ac,out});
   }finally{
-    if(musicElement)musicElement.pause();
-    recorder.stop();
-    await stopped;
-    if(audioContext)await audioContext.close();
+    if(music)music.pause();
+    if(rec.state!=="inactive"){rec.stop();await stopped;}
     stream.getTracks().forEach(t=>t.stop());
+    await ac.close();
   }
-  const blob=new Blob(chunks,{type:"video/webm"});
+  const blob=new Blob(chunks,{type:mime});
   if(!blob.size)throw new Error("Export failed. Please try again.");
-  const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
-  link.href=url;link.download=filename;
-  link.textContent="Download "+filename;
-  $("exportDownloads").append(link);
+  link.href=URL.createObjectURL(blob); link.download=filename+"."+ext;
+  link.textContent="⬇ Download "+link.download;
+  box.append(link);
 }
-
+function lock(on){busy=on;["exportBtn","playBtn","ratio"].forEach(id=>$(id).disabled=on);}
 $("exportBtn").onclick=async()=>{
   if(!clips.length)return alert("Add media to timeline first.");
-  const btn=$("exportBtn");
-  btn.disabled=true;btn.textContent="Exporting...";
+  document.querySelector('[data-page="editor"]').click();
+  lock(true); $("exportBtn").textContent="Exporting...";
   $("exportDownloads").innerHTML="";
   try{
-    await renderVideo(clips,0,"moazzam-studio-video.webm");
-  }catch(error){alert(error.message||"Export failed.");}
-  btn.disabled=false;btn.textContent="Export Video";
+    await renderVideo(clips,"moazzam-studio-video",$("exportDownloads"));
+    $("exportDownloads").scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(e){alert(e.message||"Export failed.");}
+  lock(false); $("exportBtn").textContent="Export Video";
 };
 
 $("saveProjectBtn").onclick=()=>{
@@ -364,39 +311,19 @@ $("saveProjectBtn").onclick=()=>{
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");a.href=url;a.download="moazzam-studio-project.json";a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 $("loadProjectBtn").onclick=()=>$("projectInput").click();
 $("projectInput").onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   try{
     const data=JSON.parse(await file.text());
-    alert("Project settings loaded only when matching media is already in your current Media Library.");
-    clips=data.clips.filter(c=>getItem(c));
+    alert("Add the same files to the Media Library first; matching clips will be loaded.");
+    clips=data.clips.map(c=>{const m=media.find(x=>x.name===c.name);return m&&{...c,itemId:m.id};}).filter(Boolean);
     remember();renderTimeline();
   }catch{alert("Invalid project file.");}
 };
 
-$("bulkCreateBtn").onclick=async()=>{
-  const files=[...$("bulkInput").files];
-  if(!files.length)return alert("Upload images first.");
-  const count=Math.max(1,Math.min(20,Number($("bulkCount").value)||1));
-  const size=Math.max(1,Number($("groupSize").value)||3);
-  const seconds=Math.max(1,Number($("bulkDuration").value)||3);
-  const groups=Array.from({length:count},(_,i)=>files.slice(i*size,(i+1)*size)).filter(g=>g.length);
-  $("bulkDownloads").innerHTML="";
-  $("bulkStatus").textContent="Creating videos...";
-  try{
-    for(let i=0;i<groups.length;i++){
-      const group=groups[i];
-      const temp=group.map((file,j)=>{
-        const item={id:"bulk-"+i+"-"+j,url:URL.createObjectURL(file),type:file.type,name:file.name};
-        media.push(item);
-        return {id:crypto.randomUUID(),itemId:item.id,name:item.name,type:item.type,start:0,end:seconds,duration:seconds};
-      });
-      await renderVideo(temp,0,`bulk-video-${i+1}.webm`);
-    }
-    $("bulkStatus").textContent="Bulk videos created. Download them below.";
-  }catch(error){$("bulkStatus").textContent=error.message||"Bulk export failed.";}
-};
+setSize();
+renderTimeline();
 remember();
